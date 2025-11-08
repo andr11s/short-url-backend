@@ -1,0 +1,36 @@
+{
+  "name": "seller",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tsx watch index.ts",
+    "dev:debug": "tsx watch --clear-screen=false --inspect index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "start:dev": "tsx index.ts",
+    "clean": "rm -rf dist",
+    "docker:build": "docker build -t shortener-backend .",
+    "docker:run": "docker run -p 3000:3000 shortener-backend"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "pg": "^8.11.3",
+    "shortid": "^2.2.16",
+    "tsx": "^4.20.6",
+    "x402-express": "^0.7.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/node": "^24.10.0",
+    "@types/pg": "^8.10.9",
+    "@types/shortid": "^0.0.32",
+    "typescript": "^5.9.3"
+  }
+}
