@@ -35,11 +35,11 @@ const { privateSellerKey, privateNetwork, privateFacilitatorKey } = config.x402;
 // Apply payment middleware globally for API routes that require payment
 app.use(paymentMiddleware(`0x${privateSellerKey}`, {
   "POST /api/shorten": {
-    price: "0.001", // 0.0001 USDC (10000 unidades con 6 decimales)
+    price: "0.001", // 0.001 USDC
     network: privateNetwork as any,
   },
-  "GET /api/info": {
-    price: "0.001", // 0.0001 USDC
+  "GET /api/info/details": {
+    price: "0.0001", // 0.0001 USDC (muy bajo para consultar info)
     network: privateNetwork as any,
   },
 }, {
