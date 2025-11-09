@@ -1,35 +1,80 @@
-# Use Node.js 18 Alpine as base image
-FROM node:18-alpine
+FROM node:22-alpine3.20 AS base
 
-# Set working directory
-WORKDIR /app
+ENV DIR=/app
+WORKDIR $DIR
 
-# Copy package files
-COPY package*.json ./
+FROM base AS dev
 
-# Install dependencies
-RUN npm ci --only=production && npm cache clean --force
+ENV NODE_ENV=development
+ENV CI=true
 
-# Copy source code
-COPY . .
+# Install build dependencies for native modules
+RUN apk update && apk add --no-cache python3 make g++
 
-# Build TypeScript
-RUN npm run build
+COPY package.json package-lock.json* ./
 
-# Create non-root user
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nodejs -u 1001
+RUN npm install
 
-# Change ownership of app directory
-RUN chown -R nodejs:nodejs /app
-USER nodejs
+COPY tsconfig.json ./
+COPY index.ts ./
+COPY config/ config/
+COPY controllers/ controllers/
+COPY db/ db/
+COPY middleware/ middleware/
+COPY repositories/ repositories/
+COPY routes/ routes/
+COPY services/ services/
+COPY types/ types/
 
-# Expose port
-EXPOSE 3000
+EXPOSE 3003
+CMD ["npm", "run", "dev"]
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-  CMD node -e "const http=require('http'); const req=http.request({hostname:'0.0.0.0',port:3000,path:'/health'},res=>{process.exit(res.statusCode===200?0:1)}); req.on('error',()=>process.exit(1)); req.end();"
+FROM base AS build
 
-# Start the application
-CMD ["npm", "start"]
+ENV CI=true
+
+# Install build dependencies for native modules (python3, make, g++ for node-gyp)
+RUN apk update && apk add --no-cache \
+    dumb-init=1.2.5-r3 \
+    python3 \
+    make \
+    g++
+
+COPY package.json package-lock.json* ./
+
+# Install all dependencies (including devDependencies for build)
+# Native modules like utf-8-validate need python3 and build tools
+RUN npm install && npm cache clean --force
+
+COPY tsconfig.json ./
+COPY index.ts ./
+COPY config/ config/
+COPY controllers/ controllers/
+COPY db/ db/
+COPY middleware/ middleware/
+COPY repositories/ repositories/
+COPY routes/ routes/
+COPY services/ services/
+COPY types/ types/
+
+# Build and prune with NODE_ENV=production
+ENV NODE_ENV=production
+RUN npm run build && \
+    npm prune --production
+
+# Remove build dependencies to reduce image size (they're not needed in production stage)
+RUN apk del python3 make g++
+
+FROM base AS production
+
+ENV NODE_ENV=production
+ENV USER=node
+
+COPY --from=build /usr/bin/dumb-init /usr/bin/dumb-init
+COPY --from=build $DIR/package.json .
+COPY --from=build $DIR/node_modules node_modules
+COPY --from=build $DIR/dist dist
+
+USER $USER
+EXPOSE 3003
+CMD ["dumb-init", "npm", "start"]
