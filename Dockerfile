@@ -51,7 +51,6 @@ COPY index.ts ./
 COPY config/ config/
 COPY controllers/ controllers/
 COPY db/ db/
-COPY middleware/ middleware/
 COPY repositories/ repositories/
 COPY routes/ routes/
 COPY services/ services/
